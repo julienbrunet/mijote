@@ -7,8 +7,10 @@ Mijote is a self-hosted family weekly menu planner (native Android app in Kotlin
 - Conversation with the user happens in **French**.
 - Keep answers to the user short and to the point: no long tables or exhaustive detail unless asked; ask only the questions that matter.
 
-## Commits
-- Push to your working branch first and follow its CI (GitHub Actions) until it finishes; if it fails, fix it and push again. Once the branch CI is green, push to `main` and follow the `main` CI the same way before reporting the work as done.
+## Commits and pull requests
+- Never push directly to `main`. For every change, create a dedicated working branch, push it, and open a pull request targeting `main`.
+- Follow the branch/pull request CI (GitHub Actions) until it finishes; if it fails, fix it on the same branch and push again.
+- Do not merge the pull request without the user's explicit approval. Once it is approved and merged, follow the `main` CI and any resulting release the same way before reporting the work as done.
 - Use Conventional Commits: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `build:`, `ci:`…
 
 ## Branches
