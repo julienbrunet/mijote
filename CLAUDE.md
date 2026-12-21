@@ -18,7 +18,8 @@ Mijote is a self-hosted family weekly menu planner (native Android app in Kotlin
 - Once a branch is merged into `main`, delete it (locally and on the remote).
 
 ## Scope and decisions
-- `requirements.md` is the source of truth for scope. Check it before implementing a feature; update it when a decision changes.
+- `requirements.md` is a reference for product intent, scope and recorded decisions, but it is not the sole source of truth. For every task, check it against the existing code and tests, which show the actual current behavior, before implementing a feature or deciding how to proceed.
+- If `requirements.md`, the code and the tests diverge, report the discrepancy to the user and do not treat the point as decided without their agreement. Update `requirements.md` when a decision changes.
 - Record significant technical decisions in `requirements.md` (or here for dev rules). **Never create ADR files or other standalone decision docs**: either write code or document in `requirements.md`.
 - Never treat undecided points as decided. Ask the user first.
 
