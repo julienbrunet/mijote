@@ -11,6 +11,7 @@ const seasons = { spring: "Printemps", summer: "Été", autumn: "Automne", winte
 const meals = { lunch: "Midi", dinner: "Soir" };
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" });
 const weekdayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" });
+const weekdayShortFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" });
 const monthFormatter = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
 const weekLayout = matchMedia("(min-width: 960px)");
 const roleLabels = { admin: "Administrateur", member: "Membre du foyer", readonly: "Lecture seule" };
@@ -547,12 +548,15 @@ function closePanel() {
 
 panel.addEventListener("cancel", event => {
     event.preventDefault();
+    const confirmation = panel.querySelector(".copy-confirm-backdrop");
+    if (confirmation) { confirmation.remove(); return; }
     panel.querySelector(".panel-footer button")?.click();
 });
 panel.addEventListener("click", event => { if (event.target === panel) closePanel(); });
 
-function showPanel(title, body, footer = null, back = closePanel) {
-    panel.classList.remove("recipe-panel");
+function showPanel(title, body, footer = null, back = closePanel, className = "") {
+    panel.classList.remove("recipe-panel", "copy-panel");
+    if (className) panel.classList.add(className);
     const heading = node("h2", { id: "panel-title" }, title);
     unobserveArt(panel);
     panel.replaceChildren(node("div", { class: "panel-inner stack" },
@@ -975,54 +979,118 @@ async function publishProposal() {
 
 function openCopy(source) {
     const minimum = shiftDate(today, 1), maximum = shiftDate(today, 20);
-    let date = minimum, meal = source.meal, destination = null, revision = 0;
-    const message = node("p", { role: "status", class: "muted" });
-    const copy = button("Copier ce repas", event => run(event.currentTarget, async () => {
-        if (!destination) return;
-        const target = destination.find(slot => slot.meal === meal);
-        if (target && !window.confirm("« " + mealTitle(target) + " » est déjà prévu. Remplacer ce repas par une copie de « " + mealTitle(source) + " » ?")) return;
+    const calendar = node("div", { class: "copy-calendar", "aria-label": "Choisir le créneau de destination" },
+        node("p", { class: "muted", role: "status" }, "Chargement des prochains jours…"));
+    const summary = [dateLabel(source.date), meals[source.meal],
+        source.people ? source.people + " pers." : null].filter(Boolean).join(" · ");
+    const body = [
+        node("div", { class: "copy-source" },
+            art(source.recipe, source.title ? "📝" : null),
+            node("div", {}, node("strong", {}, "Copier « " + mealTitle(source) + " »"),
+                node("small", { class: "muted" }, summary +
+                    " — cliquez sur un créneau libre pour copier immédiatement."))),
+        calendar,
+        node("p", { class: "muted copy-hint" },
+            "Créneau occupé : confirmation avant remplacement · destination jusqu’au " +
+            monthFormatter.format(dateOf(maximum)).replace(/\.$/, "") + "."),
+    ];
+    const version = showPanel("Copier un repas passé", body, null, closePanel, "copy-panel");
+    panel.querySelector(".panel-head").hidden = true;
+    panel.querySelector(".panel-footer button").textContent = "Annuler";
+
+    async function copyTo(date, meal, target) {
         await writeMeal(date, meal, target, newSlot(date, meal, {
             ...source, people: source.people || user.preferences.people, locked: true,
         }, target));
         notice("Repas copié · " + dateLabel(date) + " · " + meals[meal]);
-    }), "primary", true);
-    const retry = button("Réessayer", () => checkDestination());
-    retry.hidden = true;
-    const body = [
-        node("p", {}, mealTitle(source) + " · " + dateLabel(source.date)),
-        dateControl("Date de destination", date, minimum, maximum, value => { date = value; checkDestination(); }),
-        mealControl(Object.entries(meals), meal, value => { meal = value; showDestination(); }),
-        message, retry,
-    ];
-    const version = showPanel("Copier un repas passé", body, copy);
-    function showDestination() {
-        if (!destination) return;
-        const target = destination.find(slot => slot.meal === meal);
-        copy.disabled = false;
-        copy.textContent = target ? "Remplacer le repas" : "Copier ce repas";
-        message.className = target ? "warning" : "muted";
-        message.textContent = target ? "« " + mealTitle(target) + " » est déjà prévu. Confirmez pour le remplacer." : "Créneau libre.";
     }
-    async function checkDestination() {
-        const check = ++revision;
-        destination = null;
-        copy.disabled = true;
-        retry.hidden = true;
-        message.className = "muted";
-        message.textContent = "Vérification du créneau…";
+
+    function confirmReplacement(date, meal, target, control) {
+        const keep = button("Garder ce repas", () => { backdrop.remove(); control.focus(); });
+        const replace = button("Remplacer ce repas",
+            event => run(event.currentTarget, () => copyTo(date, meal, target)), "danger-solid");
+        const mealBlock = (slot, caption) => node("div", { class: "copy-swap-meal" },
+            art(slot.recipe, slot.title ? "📝" : null),
+            node("strong", {}, mealTitle(slot)), node("small", { class: "muted" }, caption));
+        const backdrop = node("div", { class: "copy-confirm-backdrop" },
+            node("div", { class: "copy-confirm", role: "alertdialog", "aria-label": "Remplacer ce repas ?" },
+                node("h3", {}, "Remplacer ce repas ?"),
+                node("p", { class: "muted" }, "Le " + dateLabel(date).toLowerCase() + " au " +
+                    meals[meal].toLowerCase() + " est déjà prévu. La copie remplacera le repas actuel."),
+                node("div", { class: "copy-swap" },
+                    mealBlock(target, dateLabel(date) + " · " + meals[meal] +
+                        (target.people ? " · " + target.people + " pers." : "")),
+                    node("span", { class: "copy-swap-arrow", "aria-hidden": "true" }, "→"),
+                    mealBlock(source, "Copie du " + dateLabel(source.date).toLowerCase() +
+                        " · " + meals[source.meal])),
+                node("div", { class: "actions copy-confirm-actions" }, keep, replace)));
+        backdrop.addEventListener("click", event => {
+            if (event.target === backdrop) { backdrop.remove(); control.focus(); }
+        });
+        panel.querySelector(".panel-inner").append(backdrop);
+        keep.focus();
+    }
+
+    function slotButton(date, meal, target) {
+        const label = dateLabel(date) + " · " + meals[meal];
+        if (!target) {
+            const control = button([node("span", { class: "copy-slot-label" }, "+ Libre"),
+                node("span", { class: "copy-slot-hover" }, "+ Copier ici")],
+                event => run(event.currentTarget, () => copyTo(date, meal, null)), "copy-slot free");
+            control.setAttribute("aria-label", label + " : créneau libre. Copier ici");
+            return control;
+        }
+        const control = button([art(target.recipe, target.title ? "📝" : null),
+            node("span", { class: "copy-slot-title" }, mealTitle(target))],
+            () => confirmReplacement(date, meal, target, control), "copy-slot occupied");
+        control.setAttribute("aria-label", label + " : " + mealTitle(target) + ". Remplacer ce repas");
+        return control;
+    }
+
+    function renderCalendar(slots) {
+        const bySlot = new Map(slots.map(slot => [slotKey(slot.date, slot.meal), slot]));
+        const weeks = new Map();
+        for (const date of datesIn(minimum, maximum)) {
+            const start = weekStart(date);
+            if (!weeks.has(start)) weeks.set(start, []);
+            weeks.get(start).push(date);
+        }
+        const currentWeek = weekStart(today);
+        calendar.replaceChildren(...[...weeks].map(([start, dates]) => {
+            const title = start === currentWeek ? "Cette semaine"
+                : start === shiftDate(currentWeek, 7) ? "Semaine prochaine"
+                : "Semaine du " + monthFormatter.format(dateOf(start));
+            return node("section", { class: "copy-week" },
+                node("header", { class: "copy-week-head" }, node("strong", {}, title),
+                    node("small", { class: "muted" }, weekLabel(dates[0], dates.at(-1)))),
+                node("div", { class: "copy-grid" },
+                    node("div", { class: "copy-services", "aria-hidden": "true" },
+                        node("span", {}),
+                        Object.entries(meals).map(([meal, label]) =>
+                            node("span", { class: "copy-service" }, icon(meal), label))),
+                    dates.map(date => node("div", { class: "copy-day" },
+                        node("div", { class: "copy-day-head", "aria-label": dateLabel(date) },
+                            node("small", {}, weekdayShortFormatter.format(dateOf(date))),
+                            node("strong", {}, dateOf(date).getUTCDate())),
+                        Object.keys(meals).map(meal =>
+                            slotButton(date, meal, bySlot.get(slotKey(date, meal))))))));
+        }));
+    }
+
+    async function load() {
+        calendar.replaceChildren(node("p", { class: "muted", role: "status" },
+            "Chargement des prochains jours…"));
         try {
-            const menu = await range(date, date);
-            if (check !== revision || version !== dialogVersion) return;
-            if (date <= menu.today) throw new Error("Choisissez un jour à venir.");
-            destination = menu.slots || [];
-            showDestination();
+            const menu = await range(minimum, maximum);
+            if (version !== dialogVersion) return;
+            renderCalendar(menu.slots || []);
         } catch (error) {
-            if (check !== revision || version !== dialogVersion) return;
-            message.textContent = error.message;
-            retry.hidden = false;
+            if (version !== dialogVersion) return;
+            calendar.replaceChildren(node("p", { class: "error-text", role: "alert" }, error.message),
+                button("Réessayer", load));
         }
     }
-    checkDestination();
+    load();
 }
 
 function openRecipes() {
