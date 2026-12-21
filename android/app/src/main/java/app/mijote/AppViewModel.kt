@@ -594,6 +594,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Loads tomorrow through D+20 in one range request for the copy destination list. */
     fun loadMealCopyDestination(date: LocalDate) {
         val actor = signedInUser()?.takeIf { it.canWrite } ?: return
         val address = serverUrl
@@ -602,9 +603,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mealCopyDestinationJob = viewModelScope.launch {
             fun current() = isActive && address == serverUrl && signedInUser()?.id == actor.id
             try {
-                val menu = session.authed { api, access -> api.menu(access, date, date) }
+                val menu = session.authed { api, access -> api.menu(access, date.plusDays(1), date.plusDays(20)) }
                 if (current()) _mealCopyDestination.value = MealCopyDestination(
-                    date, menu.takeIf { date > it.today }, error = if (date <= menu.today) "Choisissez une date à venir." else null,
+                    date, menu.takeIf { date >= it.today }, error = if (date < menu.today) "Choisissez une date à venir." else null,
                 )
             } catch (e: SessionExpiredException) {
                 if (current()) toLogin("Votre session a expiré : reconnectez-vous.")

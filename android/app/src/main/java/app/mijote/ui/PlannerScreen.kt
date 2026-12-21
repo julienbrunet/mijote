@@ -167,8 +167,8 @@ fun PlannerScreen(
     }
     val todayButtonDirection = todayDirection.takeIf { isHome && focusedHomeDate == today && todayIndex >= 0 }
     val pastCopyDate = LocalDate.ofEpochDay(pastCopyEpoch).coerceIn(today.plusDays(1), today.plusDays(20))
-    val destinationCheck = copyDestination.takeIf { it.date == pastCopyDate }
-    val destinationMenu = destinationCheck?.menu ?: week.snapshot(pastCopyDate)?.takeIf { destinationCheck == null }
+    val destinationCheck = copyDestination.takeIf { it.date == today }
+    val destinationMenu = destinationCheck?.menu
     val pastCopyTarget = destinationMenu?.slots?.firstOrNull { it.date == pastCopyDate && it.meal == pastCopyMeal }
     val copyFeedback = remember { SnackbarHostState() }
     val feedbackScope = rememberCoroutineScope()
@@ -227,9 +227,8 @@ fun PlannerScreen(
         pastCopyMeal = slot.meal
         panel = PlannerPanel.CopyPastMeal
     }
-    fun copyPastMeal(slot: MenuSlot, occupied: MenuSlot?) {
+    fun copyPastMeal(slot: MenuSlot, occupied: MenuSlot?, moment: PlannerMoment) {
         if (destinationMenu == null) return
-        val moment = PlannerMoment(pastCopyDate, pastCopyMeal)
         val copied = slot.copy(
             id = occupied?.id ?: UUID.randomUUID().toString(), date = moment.date, meal = moment.meal,
             people = slot.people ?: user.people, locked = true, version = occupied?.version ?: 0,
@@ -297,8 +296,8 @@ fun PlannerScreen(
             actions.onLoadRandomRecipes(selected.date, selected.meal)
         }
     }
-    LaunchedEffect(panel, pastCopyDate) {
-        if (panel == PlannerPanel.CopyPastMeal) actions.onReadCopyDestination(pastCopyDate)
+    LaunchedEffect(panel, today) {
+        if (panel == PlannerPanel.CopyPastMeal) actions.onReadCopyDestination(today)
     }
     LaunchedEffect(state.mealEditOutcome, draft?.requestId) {
         val outcome = state.mealEditOutcome ?: return@LaunchedEffect
@@ -311,7 +310,7 @@ fun PlannerScreen(
             closePanel()
         } else {
             mealDraft = pending.copy(requestId = null, error = outcome.error)
-            if (panel == PlannerPanel.CopyPastMeal) actions.onReadCopyDestination(pastCopyDate)
+            if (panel == PlannerPanel.CopyPastMeal) actions.onReadCopyDestination(today)
         }
     }
 
@@ -538,44 +537,29 @@ fun PlannerScreen(
             } else if (showPastCopy && draft?.original != null) {
                 val original = draft.original
                 val saving = busy || draft.requestId != null
-                PlannerMealOverlay(saving, ::dismissSheet, heightFraction = null) {
-                    Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
-                    ) {
-                        PlannerPastMealCopy(
-                            source = original, today = today, date = pastCopyDate, meal = pastCopyMeal,
-                            occupied = pastCopyTarget?.let { mealTitle(it) }, busy = saving, error = draft.error ?: destinationCheck?.error,
-                            checking = destinationCheck?.loading == true || destinationMenu == null && destinationCheck?.error == null,
-                            destinationReady = destinationMenu != null,
-                            onDate = {
-                                confirmPastReplacement = false
-                                pastCopyEpoch = it.toEpochDay()
-                                mealDraft = draft.copy(error = null)
-                            },
-                            onMeal = {
-                                confirmPastReplacement = false
-                                pastCopyMeal = it
-                                mealDraft = draft.copy(error = null)
-                            },
-                            onConfirm = {
-                                if (pastCopyTarget != null) confirmPastReplacement = true else copyPastMeal(original, null)
-                            },
-                            onRetry = { actions.onReadCopyDestination(pastCopyDate) },
-                            onBack = ::dismissSheet,
-                        )
-                    }
+                PlannerMealOverlay(saving, ::dismissSheet, heightFraction = 0.94f) {
+                    PlannerPastMealCopy(
+                        source = original, today = today, slots = destinationMenu?.slots,
+                        loading = destinationCheck?.loading == true || destinationCheck == null,
+                        busy = saving, error = draft.error ?: destinationCheck?.error,
+                        onPick = { date, meal, target ->
+                            pastCopyEpoch = date.toEpochDay()
+                            pastCopyMeal = meal
+                            mealDraft = draft.copy(error = null)
+                            if (target != null) confirmPastReplacement = true
+                            else copyPastMeal(original, null, PlannerMoment(date, meal))
+                        },
+                        onRetry = { actions.onReadCopyDestination(today) },
+                        onBack = ::dismissSheet,
+                    )
                 }
                 if (confirmPastReplacement && pastCopyTarget != null) {
-                    AlertDialog(
-                        onDismissRequest = { confirmPastReplacement = false },
-                        title = { Text("Remplacer le repas prévu ?") },
-                        text = { Text("« ${mealTitle(pastCopyTarget)} » sera remplacé par une copie de « ${mealTitle(original)} ».") },
-                        dismissButton = { TextButton(onClick = { confirmPastReplacement = false }) { Text("Annuler") } },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                confirmPastReplacement = false
-                                copyPastMeal(original, pastCopyTarget)
-                            }) { Text("Remplacer ce repas", color = Sunny.Error) }
+                    PlannerPastReplacementConfirmation(
+                        source = original, target = pastCopyTarget,
+                        onDismiss = { confirmPastReplacement = false },
+                        onConfirm = {
+                            confirmPastReplacement = false
+                            copyPastMeal(original, pastCopyTarget, PlannerMoment(pastCopyDate, pastCopyMeal))
                         },
                     )
                 }

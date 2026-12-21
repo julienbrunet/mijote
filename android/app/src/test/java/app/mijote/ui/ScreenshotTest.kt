@@ -359,6 +359,50 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    fun copyPastMeal() = paparazzi.snapshot {
+        val today = LocalDate.of(2026, 12, 21)
+        fun slot(id: String, day: Int, meal: String, title: String, type: String) =
+            app.mijote.data.MenuSlot(id, today.plusDays(day.toLong()), meal,
+                app.mijote.data.MenuRecipe(id, title, type, 35), locked = true, people = 4)
+        MijoteTheme {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.background(Sunny.Cream)) {
+                PlannerPastMealCopy(
+                    source = app.mijote.data.MenuSlot("src", LocalDate.of(2026, 12, 15), "dinner",
+                        app.mijote.data.MenuRecipe("gratin", "Gratin de ravioles à la ratatouille", "vegetarian", 40),
+                        locked = true, people = 4),
+                    today = today,
+                    slots = listOf(
+                        slot("curry", 2, "lunch", "Curry de saumon à la thaï", "fish"),
+                        slot("reveil", 3, "dinner", "Réveillon", "meat"),
+                        slot("dinde", 4, "lunch", "Dinde rôtie", "meat"),
+                        app.mijote.data.MenuSlot("restes", today.plusDays(4), "dinner", null,
+                            locked = true, title = "Restes de Noël", people = 4),
+                        slot("paella", 5, "dinner", "Paella surgelée", "fish"),
+                    ),
+                    loading = false, busy = false, error = null,
+                    onPick = { _, _, _ -> }, onBack = {}, onRetry = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun copyPastMealReplacement() = paparazzi.snapshot {
+        MijoteTheme {
+            PlannerPastReplacementConfirmation(
+                source = app.mijote.data.MenuSlot("src", LocalDate.of(2026, 12, 15), "dinner",
+                    app.mijote.data.MenuRecipe("gratin", "Gratin de ravioles à la ratatouille", "vegetarian", 40),
+                    locked = true, people = 4),
+                target = app.mijote.data.MenuSlot("curry", LocalDate.of(2026, 12, 23), "lunch",
+                    app.mijote.data.MenuRecipe("curry", "Curry de saumon à la thaï", "fish", 35),
+                    locked = true, people = 4),
+                onDismiss = {}, onConfirm = {},
+            )
+        }
+    }
+
     private val sampleDays = listOf(
         DayUi("Aujourd'hui", "lun. 2 nov.", listOf(
             MealUi("Midi", "Poulet au pesto et tomates rôties", DishType.MEAT, 25, "🍗", locked = true),
