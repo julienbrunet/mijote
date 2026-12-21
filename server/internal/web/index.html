@@ -4,7 +4,13 @@
   <h1>Connexion</h1>
   <form id="login">
     <label>Identifiant<input name="username" autocomplete="username" required></label>
-    <label>Mot de passe<input name="password" autocomplete="current-password" required></label>
+    <div class="field">
+      <label for="login-password">Mot de passe</label>
+      <span class="password-field">
+        <input id="login-password" type="password" name="password" autocomplete="current-password" required>
+        <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-pressed="false" title="Afficher le mot de passe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button>
+      </span>
+    </div>
     <button class="primary">Se connecter</button>
   </form>
 </section>
