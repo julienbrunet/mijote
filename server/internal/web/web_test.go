@@ -33,3 +33,23 @@ func TestFamilyPlannerRoutes(t *testing.T) {
 		})
 	}
 }
+
+func TestLoginPasswordVisibility(t *testing.T) {
+	html := string(plannerHTML())
+	for _, content := range []string{
+		`type="password" name="password"`,
+		`class="password-toggle" type="button"`,
+		`aria-label="Afficher le mot de passe" aria-pressed="false"`,
+	} {
+		if !strings.Contains(html, content) {
+			t.Errorf("login page does not contain %q", content)
+		}
+	}
+	script, err := assets.ReadFile("planner.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(script), `password.type = show ? "text" : "password"`) {
+		t.Error("login script does not toggle password visibility")
+	}
+}

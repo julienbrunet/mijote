@@ -160,11 +160,22 @@ const dateLabel = iso => {
 };
 
 function bindLogin() {
-    document.getElementById("login").addEventListener("submit", async event => {
+    const form = document.getElementById("login");
+    const password = form.elements.password;
+    const toggle = form.querySelector(".password-toggle");
+    toggle.addEventListener("click", () => {
+        const show = password.type === "password";
+        password.type = show ? "text" : "password";
+        toggle.setAttribute("aria-pressed", String(show));
+        const label = show ? "Masquer le mot de passe" : "Afficher le mot de passe";
+        toggle.setAttribute("aria-label", label);
+        toggle.title = label;
+        password.focus();
+    });
+    form.addEventListener("submit", async event => {
         event.preventDefault();
-        const form = event.currentTarget;
         const fields = new FormData(form);
-        const submit = form.querySelector("button");
+        const submit = form.querySelector("button.primary");
         submit.disabled = true;
         try {
             session = await request("/app/session/login", {

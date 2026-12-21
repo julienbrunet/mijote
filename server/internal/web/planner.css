@@ -147,6 +147,25 @@ main { width: 100%; min-width: 0; max-width: 1610px; margin-inline: auto; paddin
 .actions, .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .login { display: grid; gap: 16px; margin: 0 auto; width: min(100%, 470px); }
 .login input { min-height: 46px; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 52px; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 42px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+.password-toggle:hover { background: var(--cream); color: var(--ink); }
+.password-toggle .eye-slash { opacity: 0; }
+.password-toggle[aria-pressed="true"] .eye-slash { opacity: 1; }
 label { display: grid; gap: 5px; min-width: 0; font-size: .91rem; font-weight: 700; }
 input, select, textarea { width: 100%; min-width: 0; min-height: 42px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: white; }
 textarea { min-height: 5.5rem; resize: vertical; }
