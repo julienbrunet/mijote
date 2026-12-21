@@ -53,3 +53,29 @@ func TestLoginPasswordVisibility(t *testing.T) {
 		t.Error("login script does not toggle password visibility")
 	}
 }
+
+func TestCopyMealCalendar(t *testing.T) {
+	script, err := assets.ReadFile("planner.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, content := range []string{
+		`class: "copy-calendar"`,
+		`"+ Copier ici"`,
+		`"Remplacer ce repas"`,
+		`range(minimum, maximum)`,
+	} {
+		if !strings.Contains(string(script), content) {
+			t.Errorf("copy calendar script does not contain %q", content)
+		}
+	}
+	style, err := assets.ReadFile("planner.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, content := range []string{".copy-slot.free", ".copy-confirm-backdrop"} {
+		if !strings.Contains(string(style), content) {
+			t.Errorf("copy calendar style does not contain %q", content)
+		}
+	}
+}
