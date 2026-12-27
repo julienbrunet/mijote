@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/julienbrunet/mijote/server/internal/auth"
+	"github.com/julienbrunet/mijote/server/internal/geoip"
 	"github.com/julienbrunet/mijote/server/internal/images"
 	"github.com/julienbrunet/mijote/server/internal/store"
 	"github.com/julienbrunet/mijote/server/internal/sysinfo"
@@ -161,6 +162,7 @@ var eventLabels = map[string]string{
 	"account_disabled": "Compte désactivé", "account_enabled": "Compte réactivé",
 	"password_reset": "Mot de passe réinitialisé", "role_changed": "Rôle modifié",
 	"token_created": "Jeton d'API créé", "token_revoked": "Jeton d'API révoqué",
+	"probe_detected": "Sondage de chemin sensible", "probe_blocked": "Adresse bloquée (sondages)",
 }
 
 // Admin holds the dependencies of the web admin.
@@ -177,6 +179,8 @@ type Admin struct {
 	APIVersions []string
 	// CPU measures the processor time used by the server (system page).
 	CPU *sysinfo.Sampler
+	// GeoIP resolves address origins in the journal (may be nil).
+	GeoIP *geoip.Resolver
 
 	pages map[string]*template.Template
 }

@@ -4,7 +4,9 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,7 +14,9 @@ import (
 	"github.com/julienbrunet/mijote/server/internal/admin"
 	"github.com/julienbrunet/mijote/server/internal/api"
 	"github.com/julienbrunet/mijote/server/internal/auth"
+	"github.com/julienbrunet/mijote/server/internal/geoip"
 	"github.com/julienbrunet/mijote/server/internal/images"
+	"github.com/julienbrunet/mijote/server/internal/probe"
 	"github.com/julienbrunet/mijote/server/internal/store"
 	"github.com/julienbrunet/mijote/server/internal/sysinfo"
 	"github.com/julienbrunet/mijote/server/internal/web"
@@ -23,7 +27,7 @@ var APIVersions = []string{"v1"}
 
 // New returns the root HTTP handler. Signing keys are generated on first start
 // and kept in the database (server_secret).
-func New(ctx context.Context, pool *pgxpool.Pool, proxies auth.Proxies, imageDir, version string) (http.Handler, error) {
+func New(ctx context.Context, pool *pgxpool.Pool, proxies auth.Proxies, imageDir, version string, probeCfg probe.Config) (http.Handler, error) {
 	st := store.New(pool)
 	if err := st.RecordServerStart(ctx, version); err != nil {
 		return nil, err
@@ -44,6 +48,7 @@ func New(ctx context.Context, pool *pgxpool.Pool, proxies auth.Proxies, imageDir
 		return nil, err
 	}
 	adm.APIVersions = APIVersions
+	adm.GeoIP = geoip.New()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/versions", func(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +68,33 @@ func New(ctx context.Context, pool *pgxpool.Pool, proxies auth.Proxies, imageDir
 	appAPI.BrowserSessionRoutes(mux, adm.VerifiedBrowserLogin, adm.EndBrowserSession)
 	adm.Routes(mux)
 	web.Routes(mux, st.NeedsSetup)
-	return securityHeaders(proxies, mux), nil
+	tokens := &auth.Tokens{Key: jwtKey}
+	probes := probe.New(probeCfg, func(event, detail, ip, userAgent string) {
+		slog.Warn("security event", "event", event, "detail", detail, "ip", ip)
+		jctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		st.LogAuthEvent(jctx, nil, "", "security", event, detail, store.Client{IP: ip, UserAgent: userAgent})
+	})
+	authenticated := func(r *http.Request) bool {
+		if raw := auth.BearerToken(r); raw != "" {
+			if strings.HasPrefix(raw, store.APITokenPrefix) {
+				_, _, ok, err := st.APITokenUser(r.Context(), raw, proxies.ClientIP(r))
+				return err == nil && ok
+			}
+			userID, sid, err := tokens.Verify(raw)
+			if err != nil {
+				return false
+			}
+			_, ok, err := st.AppSessionActive(r.Context(), userID, sid)
+			return err == nil && ok
+		}
+		if c, err := r.Cookie("mijote_admin"); err == nil {
+			_, _, err := st.AdminSession(r.Context(), c.Value, store.Client{IP: proxies.ClientIP(r), UserAgent: r.UserAgent()})
+			return err == nil
+		}
+		return false
+	}
+	return securityHeaders(proxies, probes.Middleware(proxies.ClientIP, authenticated, mux)), nil
 }
 
 // securityHeaders adds defensive headers to every response.

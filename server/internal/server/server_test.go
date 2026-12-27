@@ -27,6 +27,7 @@ import (
 
 	"github.com/julienbrunet/mijote/server/internal/auth"
 	"github.com/julienbrunet/mijote/server/internal/migrate"
+	"github.com/julienbrunet/mijote/server/internal/probe"
 	"github.com/julienbrunet/mijote/server/internal/store"
 )
 
@@ -118,7 +119,7 @@ var csrfRe = regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`)
 
 func TestPlannerBrowserSession(t *testing.T) {
 	pool := testDB(t)
-	h, err := New(context.Background(), pool, nil, t.TempDir(), "test")
+	h, err := New(context.Background(), pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +171,7 @@ func TestPlannerBrowserSession(t *testing.T) {
 func TestAuthFlow(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +278,7 @@ func TestAuthFlow(t *testing.T) {
 func TestInvitationFlow(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,7 +391,7 @@ func (c *client) api(method, path, token string, v any) (*http.Response, map[str
 func TestRecipes(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -553,7 +554,7 @@ func TestRecipeImages(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
 	dir := t.TempDir()
-	h, err := New(ctx, pool, nil, dir, "test")
+	h, err := New(ctx, pool, nil, dir, "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -652,7 +653,7 @@ func mustAdmin(t *testing.T, st *store.Store) store.User {
 func TestAPITokens(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -728,7 +729,7 @@ func TestAPITokens(t *testing.T) {
 func TestMenuGeneration(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -924,7 +925,7 @@ func TestMenuGeneration(t *testing.T) {
 func TestReadonlyRoleAndSharedMenus(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1042,7 +1043,7 @@ func TestReadonlyRoleAndSharedMenus(t *testing.T) {
 func TestAppAdmin(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1128,7 +1129,7 @@ func TestAppAdmin(t *testing.T) {
 func TestAdminMealList(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1212,7 +1213,7 @@ func TestAdminMealList(t *testing.T) {
 func TestAdminHomeSystemAndNavigation(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "1.2.3")
+	h, err := New(ctx, pool, nil, t.TempDir(), "1.2.3", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1361,7 +1362,7 @@ func TestAdminHomeSystemAndNavigation(t *testing.T) {
 func TestFavorites(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	h, err := New(ctx, pool, nil, t.TempDir(), "test")
+	h, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -59,6 +59,12 @@ curl -s -H "Authorization: Bearer $TOKEN" "$MIJOTE/api/v1/me"
 `POST /api/v1/auth/refresh` `{"refreshToken"}` returns a new pair; **always keep the new
 refresh token**: reusing an old one closes the session. `POST /api/v1/auth/logout` closes
 it. Repeated failures lock sign-in for 15 minutes (`429` with `Retry-After`).
+Anonymous scans for sensitive paths that do not exist here (`.env`, `.git`,
+`config.json`, `wp-admin`, any `.php`…) answer a uniform `404`; 3 such probes
+in 10 minutes block the address for 1 hour, doubled per offense up to 24 hours
+(`429` + `Retry-After`, tunable via `MIJOTE_PROBE_*`). A request with a valid
+session or token always passes, even from a blocked address, and local-network
+clients are never blocked.
 
 ## 3. Conventions
 

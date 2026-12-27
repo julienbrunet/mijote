@@ -2,8 +2,8 @@
 <p>{{if .FailuresOnly}}<a href="/app/admin/journal">Tout afficher</a>{{else}}<a href="/app/admin/journal?failures=1">Échecs et alertes seulement</a>{{end}}</p>
 <section class="card scroll"><table>
 <tr><th>Date</th><th>Compte</th><th>Origine</th><th>Événement</th><th>Détail</th><th>Adresse</th></tr>
-{{range .Events}}<tr><td>{{date .At}}</td><td>{{.Username}}</td><td>{{.Client}}</td><td>{{event .Event}}</td><td>{{deref .Detail}}</td><td>{{deref .IP}}</td></tr>
+{{range .Events}}<tr><td>{{date .At}}</td><td>{{.Username}}</td><td>{{.Client}}</td><td>{{event .Event}}</td><td>{{deref .Detail}}</td><td>{{deref .IP}}{{with .Origin}}<br><span class="muted">{{.}}</span>{{end}}</td></tr>
 {{else}}<tr><td colspan="6" class="muted">Journal vide.</td></tr>{{end}}
 </table></section>
-<p class="muted">Conservation : 180 jours.</p>
+<p class="muted">Conservation : 180 jours.{{if .GeoIP}} Origine des adresses : <a href="https://db-ip.com" rel="noopener">DB-IP</a> (CC BY 4.0), résolution locale sans appel sortant.{{end}}</p>
 {{end}}{{end}}
