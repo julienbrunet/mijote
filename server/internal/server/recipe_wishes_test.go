@@ -10,13 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/julienbrunet/mijote/server/internal/probe"
 	"github.com/julienbrunet/mijote/server/internal/store"
 )
 
 func TestRecipeWishesNotificationsAndSharedWeeklyLimit(t *testing.T) {
 	pool := testDB(t)
 	ctx := context.Background()
-	handler, err := New(ctx, pool, nil, t.TempDir(), "test")
+	handler, err := New(ctx, pool, nil, t.TempDir(), "test", probe.DefaultConfig())
 	if err != nil {
 		t.Fatal(err)
 	}

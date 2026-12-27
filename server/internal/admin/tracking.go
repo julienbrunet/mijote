@@ -48,9 +48,15 @@ func (a *Admin) revokeAdminSession(w http.ResponseWriter, r *http.Request) {
 	redirect(w, r, "/app/admin/sessions", "revoked")
 }
 
+type journalEvent struct {
+	store.AuthEvent
+	Origin string
+}
+
 type journalPage struct {
 	FailuresOnly bool
-	Events       []store.AuthEvent
+	Events       []journalEvent
+	GeoIP        bool
 }
 
 func (a *Admin) journalPage(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +66,13 @@ func (a *Admin) journalPage(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
+	events := make([]journalEvent, len(ev))
+	for i, e := range ev {
+		events[i].AuthEvent = e
+		if a.GeoIP != nil && e.IP != nil {
+			events[i].Origin = a.GeoIP.Origin(*e.IP)
+		}
+	}
 	a.render(w, r, "journal", http.StatusOK, view{Title: "Journal des connexions", Nav: "journal",
-		Data: journalPage{FailuresOnly: failures, Events: ev}})
+		Data: journalPage{FailuresOnly: failures, Events: events, GeoIP: a.GeoIP != nil && a.GeoIP.Available()}})
 }

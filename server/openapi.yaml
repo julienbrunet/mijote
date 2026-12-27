@@ -18,6 +18,9 @@ info:
     - Dates are `YYYY-MM-DD` in the family timezone; timestamps are RFC 3339.
     - Errors are `{"error": "<code>", "message": "<detail>"}`. The `message` of a
       `422 validation_error` is written in French, for display to the user.
+    - Anonymous scans for sensitive paths (`.env`, `.git`, `config.json`…) answer
+      a uniform `404`; repeated probes temporarily block the address (`429` +
+      `Retry-After`). Valid sessions and tokens always pass.
     - Authentication: `Authorization: Bearer <token>`, either a personal API token
       (`mjt_…`, created by the admin in the web admin, recommended for scripts and
       assistants) or an app access token (JWT from `/auth/login`).

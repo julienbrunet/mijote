@@ -1,0 +1,3 @@
+# Downloaded by CI (.github/scripts/fetch-geoip.sh) and embedded in the
+# binary; never committed.
+*.mmdb
